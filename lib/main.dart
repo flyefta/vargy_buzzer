@@ -1,18 +1,18 @@
 // lib/main.dart
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
-import 'firebase_options.dart';
+import 'package:vargy_buzzer/firebase_options.dart';
 import 'screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(
-    // Απαραίτητο για να αποθηκεύει το Riverpod το state του
-    const ProviderScope(child: MyApp()),
-  );
+  await FirebaseAuth.instance.signInAnonymously();
+
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class AppColors {

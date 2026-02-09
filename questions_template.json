@@ -1,0 +1,14 @@
+[
+    {
+        "category": "Γενικές Γνώσεις",
+        "text": "Ερώτηση 1: Είναι η γη επίπεδη;",
+        "answer": false,
+        "author": "Vargy"
+    },
+    {
+        "category": "Αργυρόπουλαίοιδες",
+        "text": "Ερώτηση 2: Ο Λευτέρης πίνει stout;",
+        "answer": true,
+        "author": "Guest"
+    }
+]

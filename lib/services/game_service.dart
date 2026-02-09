@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart'; // Για το debugPrint
 import 'package:vargy_buzzer/models/game_session.dart';
 import 'dart:math';
+import 'dart:convert';
 
 class GameService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -237,5 +238,40 @@ class GameService {
       'status': 'REVEAL',
       'currentAnswers': {},
     });
+  }
+
+  // 7. Import Questions from JSON File
+  Future<int> importQuestionsFromJSON(String jsonString) async {
+    try {
+      final List<dynamic> decoded = jsonDecode(jsonString);
+      int count = 0;
+      WriteBatch batch = _db.batch();
+
+      for (var item in decoded) {
+        if (item is Map<String, dynamic>) {
+          DocumentReference docRef = _db.collection('questions').doc();
+          batch.set(docRef, {
+            'category': item['category'] ?? 'Γενικές Γνώσεις',
+            'text': item['text'] ?? '',
+            'answer': item['answer'] ?? true,
+            'author': item['author'] ?? 'Imported',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+          count++;
+          if (count % 400 == 0) {
+            // Commit every 400 to be safe
+            await batch.commit();
+            batch = _db.batch();
+          }
+        }
+      }
+      // Commit remaining
+      await batch.commit();
+
+      return count;
+    } catch (e) {
+      debugPrint("JSON Parse Error: $e");
+      rethrow;
+    }
   }
 }

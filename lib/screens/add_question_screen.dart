@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vargy_buzzer/providers/game_providers.dart';
 
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+
 class AddQuestionScreen extends ConsumerStatefulWidget {
   const AddQuestionScreen({super.key});
 
@@ -28,7 +31,17 @@ class _AddQuestionScreenState extends ConsumerState<AddQuestionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Προσθήκη Ερώτησης")),
+      appBar: AppBar(
+        title: const Text("Προσθήκη Ερώτησης"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file),
+            tooltip: 'Import JSON',
+            onPressed: _importObj,
+          ),
+        ],
+      ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Form(
@@ -73,8 +86,6 @@ class _AddQuestionScreenState extends ConsumerState<AddQuestionScreen> {
                     value == null || value.isEmpty ? 'Γράψε μια ερώτηση' : null,
               ),
               const SizedBox(height: 20),
-
-              // FIX: Χρήση RadioGroup για τη νέα έκδοση Flutter
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(10.0),
@@ -85,14 +96,13 @@ class _AddQuestionScreenState extends ConsumerState<AddQuestionScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
 
-                      // Η νέα δομή RadioGroup
                       RadioGroup<bool>(
                         groupValue: selectedAnswer,
                         onChanged: (val) {
                           if (val != null) setState(() => selectedAnswer = val);
                         },
                         child: Column(
-                          children: const [
+                          children: [
                             RadioListTile<bool>(
                               title: Text(
                                 "ΣΩΣΤΟ",
@@ -169,6 +179,38 @@ class _AddQuestionScreenState extends ConsumerState<AddQuestionScreen> {
       }
     } finally {
       if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _importObj() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+
+    if (result != null) {
+      setState(() => isLoading = true);
+      try {
+        File file = File(result.files.single.path!);
+        String jsonString = await file.readAsString();
+
+        int count = await ref
+            .read(gameServiceProvider)
+            .importQuestionsFromJSON(jsonString);
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Επιτυχία! Εισήχθησαν $count ερωτήσεις.')),
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Σφάλμα: $e')));
+        }
+      } finally {
+        if (mounted) setState(() => isLoading = false);
+      }
     }
   }
 }
